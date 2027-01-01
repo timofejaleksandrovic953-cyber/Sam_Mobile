@@ -1,0 +1,118 @@
+name: Build TWRP 11 ARM64 (a01core)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-twrp.yml'
+      - 'a01core-twrp-bundle.tar.gz'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: twrp-a01core
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 240
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: true
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            git-core gnupg flex bison build-essential zip unzip curl wget \
+            zlib1g-dev gcc-multilib g++-multilib libc6-dev-i386 lib32z1-dev \
+            libx11-dev libgl1-mesa-dev libxml2-utils xsltproc fontconfig \
+            python3 python-is-python3 rsync bc cpio lz4 libssl-dev git-lfs
+          df -h /
+
+      - name: Install repo
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo > "$HOME/bin/repo"
+          chmod +x "$HOME/bin/repo"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Repo init and sync TWRP 11
+        working-directory: /home/runner
+        run: |
+          set -euo pipefail
+          git config --global user.email "ci@example.com"
+          git config --global user.name "GitHub Actions"
+          git config --global color.ui false
+          mkdir -p twrp && cd twrp
+          export PATH="$HOME/bin:$PATH"
+          repo init --depth=1 --git-lfs -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-11
+          repo sync -c -j"$(nproc)" --no-clone-bundle --no-tags --force-sync
+          df -h /
+
+      - name: Install device tree
+        working-directory: /home/runner
+        run: |
+          set -euo pipefail
+          tar -xzf "$GITHUB_WORKSPACE/a01core-twrp-bundle.tar.gz" -C "$HOME/twrp"
+          test -f "$HOME/twrp/device/samsung/a01core/BoardConfig.mk"
+          ls -la "$HOME/twrp/device/samsung/a01core" "$HOME/twrp/device/samsung/a01core/prebuilt"
+          sha256sum "$HOME/twrp/device/samsung/a01core/prebuilt/"*
+
+      - name: Build recoveryimage
+        working-directory: /home/runner/twrp
+        run: |
+          set -eo pipefail
+          export ALLOW_MISSING_DEPENDENCIES=true
+          export LC_ALL=C
+          export USE_CCACHE=0
+          set +u
+          source build/envsetup.sh
+          lunch twrp_a01core-eng
+          set -u
+          mka recoveryimage 2>&1 | tee "$HOME/twrp/build.log"
+
+      - name: Verify recovery.img
+        if: always()
+        working-directory: /home/runner/twrp
+        run: |
+          set -euo pipefail
+          img="out/target/product/a01core/recovery.img"
+          ls -l "$img" || true
+          if [ -f "$img" ]; then
+            sha256sum "$img" | tee "$img.sha256"
+            file "$img"
+          fi
+
+      - name: Upload recovery image
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: twrp-a01core-arm64-recovery
+          path: |
+            /home/runner/twrp/out/target/product/a01core/recovery.img
+            /home/runner/twrp/out/target/product/a01core/recovery.img.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: twrp-build-log
+          path: /home/runner/twrp/build.log
+          if-no-files-found: ignore
+          retention-days: 7
