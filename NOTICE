@@ -1,0 +1,48 @@
+NOTICE
+
+This repository and its release assets contain components under different
+licenses. The license of the project as a whole is the GNU General Public
+License v3.0 (see LICENSE), except where a file or component is covered by
+another license as described below.
+
+1. Project files (documentation, plans, scripts, GitHub Actions workflow,
+   patches, TWRP device tree and other original files authored for the
+   Samsung Galaxy A01 Core (SM-A013F) port)
+   Copyright (c) 2026-2027 the Sam_Mobile authors
+   Licensed under the GNU General Public License v3.0 (GPL-3.0).
+
+2. Linux kernel and device tree (files dist/kernel-arm64/Image.gz,
+   dist/kernel-arm64/mtk.dtb, dist/kernel-arm64/dtbo.img, the kernel image
+   and DTB/DTBO embedded in dist/twrp-a01core-arm64/recovery.img and the
+   release asset twrp-a01core-arm64-recovery.zip, and the patches under
+   patches/kernel-a01core-arm64/)
+   Based on the Linux kernel 4.14.141 and Samsung device sources released
+   for SM-A013F (firmware A013GXXU4AVF4), which are licensed under the GNU
+   General Public License v2.0 (GPL-2.0), not GPL-3.0.
+   A copy of GPL-2.0 is available at
+   https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt
+   Corresponding source: the Samsung Open Source Release Center
+   (https://opensource.samsung.com, SM-A013F kernel source) together with
+   the patches and build notes in this repository (docs/ARM64-PORT.md).
+
+3. Team Win Recovery Project (TWRP) ramdisk and build scripts
+   The recovery image contains a TWRP 11 ramdisk built from the
+   minimal-manifest-twrp (twrp-11) sources. TWRP is Copyright (c) Team Win
+   Recovery Project and is distributed under the GNU General Public License
+   v3.0, and incorporates components under the Apache License 2.0 and other
+   licenses. See https://github.com/minimal-manifest-twrp for the sources
+   and their license notices.
+
+4. Microsoft Windows Mobile / Device Emulator ROM images
+   ROM images such as PPC_USA_GSM_FWVGA_VR.BIN are NOT included in this
+   repository or its releases. They are copyrighted software of Microsoft
+   Corporation and must be obtained separately and legally by the user.
+   Windows, Windows Mobile and related names are trademarks of Microsoft
+   Corporation. This project is not affiliated with, sponsored or endorsed
+   by Microsoft, Samsung or the TWRP team.
+
+5. Other third-party components
+   Any other files retain the license stated in their headers or bundled
+   license files. If you redistribute this repository or images built from
+   it, keep this NOTICE and the LICENSE file together with them, and comply
+   with the licenses listed above.
