@@ -72,6 +72,19 @@ jobs:
           ls -la "$HOME/twrp/device/samsung/a01core" "$HOME/twrp/device/samsung/a01core/prebuilt"
           sha256sum "$HOME/twrp/device/samsung/a01core/prebuilt/"*
 
+      - name: Trim source tree to free disk space
+        working-directory: /home/runner/twrp
+        run: |
+          set -euo pipefail
+          rm -rf .repo
+          cd prebuilts/clang/host/linux-x86
+          rm -rf clang-3289846 clang-r353983c clang-r353983c1 clang-r365631c \
+                 clang-r370808 clang-r370808b clang-r377782b clang-r377782c \
+                 clang-r377782d
+          cd /home/runner/twrp
+          rm -rf prebuilts/vndk prebuilts/rust prebuilts/remoteexecution-client
+          df -h /
+
       - name: Build recoveryimage
         working-directory: /home/runner/twrp
         run: |
@@ -82,8 +95,8 @@ jobs:
           set +u
           source build/envsetup.sh
           lunch twrp_a01core-eng
-          set -u
           mka recoveryimage 2>&1 | tee "$HOME/twrp/build.log"
+          test -f out/target/product/a01core/recovery.img
 
       - name: Verify recovery.img
         if: always()
@@ -91,11 +104,10 @@ jobs:
         run: |
           set -euo pipefail
           img="out/target/product/a01core/recovery.img"
-          ls -l "$img" || true
-          if [ -f "$img" ]; then
-            sha256sum "$img" | tee "$img.sha256"
-            file "$img"
-          fi
+          ls -l "$img"
+          sha256sum "$img" | tee "$img.sha256"
+          file "$img"
+          df -h /
 
       - name: Upload recovery image
         if: success()
